@@ -411,11 +411,17 @@ reset role;
 -- ---------------------------------------------------------------------
 -- TESTE D (ROLLBACK - núcleo do pedido de atomicidade): liga o
 -- interruptor Momento Y SÓ para esta transação de teste, SÓ para a
--- empresa sintética (nunca a real, nunca persistido) - faz aprovar_of
--- tomar o caminho de retorno antecipado (sem gerar necessidades),
--- deixando a OF em regime pendente_momento_y. A liberação, na MESMA
--- chamada, falha em seguida por Momento Y pendente - prova que a
--- aprovação é revertida integralmente junto com a falha da liberação.
+-- empresa sintética (nunca a real, nunca persistido).
+--
+-- ATUALIZAÇÃO (candidata 20261125100000, conferência antes da
+-- aprovação): antes, aprovar_of aprovava primeiro e só a liberação, na
+-- MESMA chamada, falhava depois por "Momento Y pendente" - a prova de
+-- rollback cobria reverter uma aprovação real. Hoje aprovar_of já
+-- BLOQUEIA sozinho, antes de qualquer escrita, com "conferencia
+-- obrigatoria" (a OF nunca chega a ser aprovada) - o núcleo do teste
+-- (nada sobrevive à falha, dentro da MESMA transação da RPC combinada)
+-- continua sendo provado, só que agora há ainda MENOS para desfazer.
+-- Nenhuma verificação de atomicidade/autoria/histórico foi removida.
 -- ---------------------------------------------------------------------
 do $$
 begin
@@ -440,12 +446,12 @@ begin
 
   begin
     perform public.aprovar_e_liberar_of(current_setting('teste.of_d')::uuid, 'Teste rollback - aprovação', 'Teste rollback - liberação');
-    raise exception 'TESTE D FALHOU: a chamada combinada deveria ter falhado na etapa de liberação (Momento Y pendente).';
+    raise exception 'TESTE D FALHOU: a chamada combinada deveria ter falhado (conferencia obrigatoria pendente).';
   exception
     when others then
       if sqlerrm like 'TESTE D FALHOU%' then raise; end if;
-      if sqlerrm not ilike '%Momento Y pendente%' then
-        raise exception 'TESTE D FALHOU: falhou, mas pelo motivo ERRADO (esperava Momento Y pendente, achou: %).', sqlerrm;
+      if sqlerrm not ilike '%conferencia obrigatoria de materias-primas%' then
+        raise exception 'TESTE D FALHOU: falhou, mas pelo motivo ERRADO (esperava conferencia obrigatoria pendente, achou: %).', sqlerrm;
       end if;
   end;
 
@@ -466,7 +472,7 @@ begin
     raise exception 'TESTE D FALHOU: nenhuma necessidade de material deveria existir - o rollback deveria ter desfeito qualquer geração parcial.';
   end if;
 
-  raise notice 'TESTE D OK: falha na liberação reverteu INTEGRALMENTE a aprovação feita na mesma transação - estado, autoria, histórico e necessidades, todos como se nada tivesse ocorrido.';
+  raise notice 'TESTE D OK: conferencia obrigatoria pendente bloqueou a aprovacao dentro da MESMA chamada combinada - estado, autoria, historico e necessidades, todos como se nada tivesse ocorrido.';
 end;
 $$;
 

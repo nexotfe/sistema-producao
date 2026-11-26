@@ -10,6 +10,13 @@
 -- transação descartável, para evitar reconstruir uma árvore de BOM real
 -- (irrelevante para o que este teste verifica: autorização granular).
 --
+-- ATUALIZAÇÃO (candidata 20261125100000, conferência antes da
+-- aprovação): OF1/OF2 ganharam necessidades_confirmadas_em já
+-- preenchido na fixture, para que aprovar_of não bloqueie com
+-- "conferencia obrigatoria" - este arquivo testa AUTORIZAÇÃO
+-- (pcp.aprovar_of), não o Momento Y em si. Nenhuma verificação de
+-- segurança foi removida ou afrouxada por esta atualização.
+--
 -- Checklist coberto:
 --   1. Chave pcp.aprovar_of existe no catálogo global.
 --   2. Continuidade: administrador real (grupo ADM) continua aprovando
@@ -99,10 +106,18 @@ begin
   insert into public.projetos (id, empresa_id, numero_projeto, tipo_projeto, status, created_by, nome) values
     (v_projeto, v_empresa_a, '900201', 'fabricacao', 'em_analise', v_admin, 'Projeto teste aprovar_of granular');
 
-  insert into public.ordens_fabricacao (id, empresa_id, projeto_id, produto_id, numero_of, unidade, created_by, estado_aprovacao, estado_execucao) values
-    (v_of1, v_empresa_a, v_projeto, v_produto, '900201-0001', 'unidade', v_admin, 'aguardando_auditoria', 'planejada'),
-    (v_of2, v_empresa_a, v_projeto, v_produto, '900201-0002', 'unidade', v_admin, 'aguardando_auditoria', 'planejada'),
-    (v_of3, v_empresa_a, v_projeto, v_produto, '900201-0003', 'unidade', v_admin, 'aguardando_auditoria', 'planejada');
+  -- ATUALIZAÇÃO (candidata 20261125100000, conferência antes da
+  -- aprovação): OF1/OF2 passam a precisar de necessidades_confirmadas_em
+  -- preenchido para que aprovar_of não bloqueie com "conferencia
+  -- obrigatoria" - este teste é sobre AUTORIZAÇÃO (pcp.aprovar_of), não
+  -- sobre o Momento Y em si, então simula a conferência já cumprida
+  -- diretamente na fixture (mesmo atalho já usado aqui para o
+  -- interruptor, sem construir um BOM real) - nenhuma verificação de
+  -- segurança desta suíte foi removida ou afrouxada.
+  insert into public.ordens_fabricacao (id, empresa_id, projeto_id, produto_id, numero_of, unidade, created_by, estado_aprovacao, estado_execucao, necessidades_confirmadas_em, necessidades_confirmadas_por) values
+    (v_of1, v_empresa_a, v_projeto, v_produto, '900201-0001', 'unidade', v_admin, 'aguardando_auditoria', 'planejada', now(), v_admin),
+    (v_of2, v_empresa_a, v_projeto, v_produto, '900201-0002', 'unidade', v_admin, 'aguardando_auditoria', 'planejada', now(), v_admin),
+    (v_of3, v_empresa_a, v_projeto, v_produto, '900201-0003', 'unidade', v_admin, 'aguardando_auditoria', 'planejada', now(), v_admin);
 
   insert into public.ordens_fabricacao (id, empresa_id, projeto_id, produto_id, numero_of, unidade, created_by, estado_aprovacao, estado_execucao) values
     (v_of_empresa_b, v_empresa_b, v_projeto, v_produto, '900202-0001', 'unidade', v_admin, 'aguardando_auditoria', 'planejada');

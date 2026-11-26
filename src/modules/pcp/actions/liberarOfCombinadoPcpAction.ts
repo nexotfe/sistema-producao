@@ -50,6 +50,7 @@ export type ResultadoLiberarOfCombinadoPcp =
         | "liberado_por_invalido"
         | "estado_incompativel"
         | "momento_y_pendente"
+        | "conferencia_pendente"
         | "conflito_concorrencia"
         | "erro_desconhecido";
     }

@@ -574,6 +574,7 @@ export function OrdemFabricacaoDetalhePageContent({ ofId }: { ofId: string }) {
     liberado_por_invalido: "Não foi possível validar seu usuário para esta liberação.",
     estado_incompativel: "Esta OF não está em um estado que permita a liberação.",
     momento_y_pendente: "Esta OF ainda não teve as matérias-primas conferidas — confirme a conferência antes de liberar.",
+    conferencia_pendente: "A conferência das matérias-primas é obrigatória antes da aprovação desta OF — confirme os materiais (ou confirme sem alterações, se já estiverem corretos) antes de aprovar.",
     conflito_concorrencia: "O estado desta OF mudou durante a operação — releia a OF e tente novamente.",
     erro_desconhecido: "Falha técnica inesperada ao liberar. Tente novamente mais tarde.",
   };

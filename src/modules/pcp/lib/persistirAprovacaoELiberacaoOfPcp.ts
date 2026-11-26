@@ -83,6 +83,7 @@ export type MotivoRejeicaoAprovacaoELiberacaoOfPcp =
   | "liberado_por_invalido"
   | "estado_incompativel"
   | "momento_y_pendente"
+  | "conferencia_pendente"
   | "conflito_concorrencia"
   | "erro_desconhecido";
 
@@ -101,6 +102,7 @@ export function classificarErroAprovacaoELiberacaoOfPcp(mensagem: string): Motiv
   if (mensagem.includes("OF") && mensagem.includes("nao encontrada")) return "of_nao_encontrada";
   if (mensagem.includes("nao e um usuario valido")) return "liberado_por_invalido";
   if (mensagem.includes("Momento Y pendente")) return "momento_y_pendente";
+  if (mensagem.includes("conferencia obrigatoria de materias-primas")) return "conferencia_pendente";
   if (mensagem.includes("precisa estar aprovada+planejada")) return "estado_incompativel";
   if (mensagem.includes("transicao invalida")) return "estado_incompativel";
   if (mensagem.includes("estado mudou durante a operacao")) return "conflito_concorrencia";
