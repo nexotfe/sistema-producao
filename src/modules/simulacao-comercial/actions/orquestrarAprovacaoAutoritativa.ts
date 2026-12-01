@@ -40,6 +40,10 @@ export const MENSAGEM_ERRO_GENERICA =
 export type ResultadoAprovacaoAction =
   | { ok: true; simulacaoComercialId: string }
   | { ok: false; motivo: "nao_autenticado" }
+  // Correção de segurança (orcamento.aprovar_simulacao): usuário
+  // autenticado, mas sem a permissão granular (Grupo de Acesso) para
+  // aprovar Simulação Comercial - Grupo ADM sempre passa.
+  | { ok: false; motivo: "sem_permissao" }
   | { ok: false; motivo: "divergente"; diferencas: DiferencaSimulacao[] }
   | { ok: false; motivo: "sem_janela_produtiva"; detalhe: JanelaComercialInvalida }
   | { ok: false; motivo: "estrutura_fabricacao_incompleta"; mensagem: string }
@@ -112,6 +116,15 @@ export interface DependenciasAprovacaoAutoritativa {
   autenticar: () => Promise<string | null>;
   /** Resolve empresa_id do usuário autenticado. null = não encontrado. */
   buscarEmpresaId: (userId: string) => Promise<string | null>;
+  /**
+   * Correção de segurança: autorização granular (orcamento.aprovar_simulacao)
+   * via Grupo de Acesso - chama a função canônica usuario_tem_permissao
+   * (a mesma já usada por pcp.aprovar_of/pcp.liberar_of). Grupo ADM
+   * (e_grupo_adm) tem autoridade total; usuário comum só passa com a
+   * chave concedida explicitamente via grupo_permissoes. Verificada
+   * ANTES de qualquer cálculo caro (Motor/Calculador Reverso).
+   */
+  verificarPermissao: (userId: string) => Promise<boolean>;
   /** PAD-008 v2.0 §17 - recalcula a janela comercial a partir das premissas, contra o Calendário Operacional corrente. */
   prepararJanela: (
     empresaId: string,
@@ -257,6 +270,18 @@ export async function orquestrarAprovacaoAutoritativa(
         `orquestrarAprovacaoAutoritativa: empresa não encontrada para o usuário ${userId}`,
       );
       return { ok: false, motivo: "erro", mensagem: MENSAGEM_ERRO_GENERICA };
+    }
+
+    // Correção de segurança (orcamento.aprovar_simulacao): verificada
+    // ANTES de qualquer trabalho caro (janela, Motor, Calculador
+    // Reverso) - usuário sem a permissão nunca dispara esse
+    // processamento. Esta é a camada de ótimização/UX; a RPC
+    // aprovar_projeto_com_simulacao_v5 verifica a MESMA permissão de
+    // novo, de forma autoritativa, porque é a única que não pode ser
+    // contornada mesmo que esta Server Action seja pulada.
+    const autorizado = await deps.verificarPermissao(userId);
+    if (!autorizado) {
+      return { ok: false, motivo: "sem_permissao" };
     }
 
     // Camada de preparação comercial (PAD-008 v2.0 §17), recalculada no

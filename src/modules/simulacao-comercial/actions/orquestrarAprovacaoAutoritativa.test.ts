@@ -98,6 +98,7 @@ function criarDependenciasFelizes(
   return {
     autenticar: vi.fn(async () => "usuario-1"),
     buscarEmpresaId: vi.fn(async () => "empresa-1"),
+    verificarPermissao: vi.fn(async () => true),
     prepararJanela: vi.fn(async () => JANELA_SERVIDOR),
     prepararBaseAutoritativa: vi.fn(async () => BASE_AUTORITATIVA_PADRAO),
     executarMotor: vi.fn(async (): Promise<ResultadoSimulacao> => ({ itensPorOperacao: [criarItem()] })),
@@ -258,6 +259,33 @@ describe("orquestrarAprovacaoAutoritativa — correção 5: fronteira autoritati
     expect(deps.buscarEmpresaId).not.toHaveBeenCalled();
     expect(deps.prepararJanela).not.toHaveBeenCalled();
     expect(deps.persistir).not.toHaveBeenCalled();
+  });
+
+  it("correção de segurança (orcamento.aprovar_simulacao): sem a permissão, bloqueia ANTES de qualquer cálculo caro (janela/Motor/Calculador Reverso) e nunca persiste", async () => {
+    const payload = criarPayload();
+    const deps = criarDependenciasFelizes({ verificarPermissao: vi.fn(async () => false) });
+
+    const resultado = await orquestrarAprovacaoAutoritativa(payload, deps);
+
+    expect(resultado).toEqual({ ok: false, motivo: "sem_permissao" });
+    expect(deps.verificarPermissao).toHaveBeenCalledWith("usuario-1");
+    expect(deps.prepararJanela).not.toHaveBeenCalled();
+    expect(deps.prepararBaseAutoritativa).not.toHaveBeenCalled();
+    expect(deps.executarMotor).not.toHaveBeenCalled();
+    expect(deps.estimarInicioNecessario).not.toHaveBeenCalled();
+    expect(deps.persistir).not.toHaveBeenCalled();
+  });
+
+  it("correção de segurança (orcamento.aprovar_simulacao): com a permissão, segue o fluxo normal e persiste", async () => {
+    const payload = criarPayload();
+    const verificarPermissaoMock = vi.fn(async () => true);
+    const deps = criarDependenciasFelizes({ verificarPermissao: verificarPermissaoMock });
+
+    const resultado = await orquestrarAprovacaoAutoritativa(payload, deps);
+
+    expect(resultado).toEqual({ ok: true, simulacaoComercialId: "snapshot-1" });
+    expect(verificarPermissaoMock).toHaveBeenCalledTimes(1);
+    expect(deps.persistir).toHaveBeenCalledTimes(1);
   });
 });
 

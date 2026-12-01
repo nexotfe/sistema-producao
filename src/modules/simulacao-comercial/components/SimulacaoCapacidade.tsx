@@ -811,6 +811,15 @@ export function SimulacaoCapacidade({ projetoId }: SimulacaoCapacidadeProps) {
           return;
         }
 
+        if (resultadoAcao.motivo === "sem_permissao") {
+          setStatusAprovacao({
+            tipo: "erro",
+            mensagem:
+              "Você não tem permissão para aprovar Simulações Comerciais. Solicite ao administrador a permissão correspondente no seu Grupo de Acesso.",
+          });
+          return;
+        }
+
         if (resultadoAcao.motivo === "confirmacao_necessaria") {
           // DEC-006 §2: não deveria acontecer no uso normal (o cliente
           // já envia o sinal derivado do próprio modal, acima) - só

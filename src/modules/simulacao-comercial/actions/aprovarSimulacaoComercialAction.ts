@@ -88,6 +88,20 @@ export async function aprovarSimulacaoComercialAction(
       return error || !usuario?.empresa_id ? null : usuario.empresa_id;
     },
 
+    // Correção de segurança (orcamento.aprovar_simulacao): chama a
+    // função canônica usuario_tem_permissao via client privilegiado
+    // (EXECUTE restrito a service_role) - nunca reimplementa a lógica
+    // de Grupo de Acesso/ADM aqui, só consulta a mesma fonte única de
+    // verdade já usada por pcp.aprovar_of/pcp.liberar_of.
+    verificarPermissao: async (userId) => {
+      const serviceClient = createSupabaseServiceClient();
+      const { data, error } = await serviceClient.rpc("usuario_tem_permissao", {
+        p_usuario_id: userId,
+        p_chave: "orcamento.aprovar_simulacao",
+      });
+      return !error && data === true;
+    },
+
     prepararJanela: (empresaId, premissas) =>
       prepararJanelaComercial(serverClient, empresaId, premissas),
 
